@@ -73,4 +73,9 @@ describe("Pokemon API", () => {
         };
         await supertest(app).patch(`/pokemons/${pokedexId}`).send(pokemon).expect(200);
     });
+
+    it("Should return 3 pokemon of a specific type", async () => {
+        const response = await supertest(app).get('/pokemons/type?type=Feu').expect(200);
+        expect(response.body.length).toBe(3);
+    });
 }); 
