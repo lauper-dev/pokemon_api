@@ -24,12 +24,12 @@ describe("Pokemon API", () => {
 
     it("should return a list of 6 pokemons", async () => {
         const response = await supertest(app).get('/pokemons').expect(200);
-        expect(response.body.length).toBe(6);
+        expect(response.body.pokemons.length).toBe(6);
     });
 
     it("should return Bulbizarre as first Pokemon name", async () => {
         const response = await supertest(app).get('/pokemons').expect(200);
-        expect(response.body[0].name.fr).toBe("Bulbizarre");
+        expect(response.body.pokemons[0].name.fr).toBe("Bulbizarre");
     });
 
     it("should return florizarre", async () => {
@@ -76,6 +76,6 @@ describe("Pokemon API", () => {
 
     it("Should return 3 pokemon of a specific type", async () => {
         const response = await supertest(app).get('/pokemons/type?type=Feu').expect(200);
-        expect(response.body.length).toBe(3);
+        expect(response.body.pokemons.length).toBe(3);
     });
 }); 

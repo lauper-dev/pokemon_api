@@ -2,20 +2,33 @@ import { Pokemon } from "../models/pokemon.js";
 
 export const fetchPokemons = async (req, res, next) => {
     try {
-        const pokemons = await Pokemon.find({}, { _id: 0, pokedex_id: 1, "name.fr": 1, "types.name": 1, "sprites.regular": 1, "sprites.shiny": 1 }).sort({ pokedex_id: 1 });
-        res.json(pokemons);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+
+        const skip = (page - 1) * limit;
+
+        const pokemons = await Pokemon.find({}, { pokedex_id: 1, _id: 0, "name.fr": 1, "types.name": 1, "sprites.regular": 1, "sprites.shiny": 1 }).sort({ pokedex_id: 1 }).skip(skip).limit(limit);
+
+        const total = await Pokemon.countDocuments();
+
+        res.json({ pokemons, currentPage: page, totalPages: Math.ceil(total / limit), totalItems: total });
     } catch (err) {
         res.status(500).json({ error: err });
     }
 };
 
 export const fetchPokemonByType = async (req, res, next) => {
-    try{
-    const type = req.query.type;
-    const pokemons = await Pokemon.find({ "types.name": type });
-    res.status(200).json(pokemons)
-    } catch(err){
-        res.status(500).json({error: err});
+    try {
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const skip = (page - 1) * limit;
+        const type = req.query.type;
+        const pokemons = await Pokemon.find({ "types.name": type }).skip(skip).limit(limit);
+
+        const total = await Pokemon.find({ "types.name": type }).countDocuments();
+        res.status(200).json({ pokemons, currentPage: page, totalPages: Math.ceil(total / limit), totalItems: total });
+    } catch (err) {
+        res.status(500).json({ error: err });
     }
 };
 
@@ -46,11 +59,11 @@ export const setPokemonToFav = async (req, res, next) => {
         const id = req.params.id;
         const pokemon = await Pokemon.findOne({ pokedex_id: id });
         if (pokemon.isFav === true) {
-            Pokemon.updateOne({ pokedex_id: id }, { $unset: { isFav: true } })
-                .then(result => res.status(200).json(result));
+            const result = await Pokemon.updateOne({ pokedex_id: id }, { $unset: { isFav: true } });
+            res.status(200).json(result);
         } else {
-            Pokemon.updateOne({ pokedex_id: id }, { $set: { isFav: true } })
-                .then(result => res.status(200).json(result));
+            const result = await Pokemon.updateOne({ pokedex_id: id }, { $set: { isFav: true } })
+            res.status(200).json(result);
         }
     } catch (err) {
         res.status(500).json({ error: err });
