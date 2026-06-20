@@ -30,3 +30,19 @@ export const fetchPokemonById = async (req, res, next) => {
         res.status(500).json({ error: err });
     }
 };
+
+export const setPokemonToFav = async (req, res, next) => {
+    try {
+        const id = req.params.id;
+        const pokemon = await Pokemon.findOne({ pokedex_id: id });
+        if (pokemon.isFav === true) {
+            Pokemon.updateOne({ pokedex_id: id }, { $unset: { isFav: true } })
+                .then(result => res.status(200).json(result));
+        } else {
+            Pokemon.updateOne({ pokedex_id: id }, { $set: { isFav: true } })
+                .then(result => res.status(200).json(result));
+        }
+    } catch (err) {
+        res.status(500).json({ error: err });
+    }
+}

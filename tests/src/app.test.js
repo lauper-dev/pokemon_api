@@ -13,12 +13,12 @@ describe("Pokemon API", () => {
     beforeEach(async () => {
         await prepareDatabase();
     });
-    
+
     afterAll(async () => {
         await disconnectFromDatabase();
     });
 
-    afterEach(async () => { 
+    afterEach(async () => {
         await clearDatabase();
     });
 
@@ -37,5 +37,40 @@ describe("Pokemon API", () => {
         const response = await supertest(app).get(`/pokemons/${pokedexId}`).expect(200);
         expect(response.body.name.fr).toBe('Florizarre');
         expect(response.body.weight).toBe('100,0 kg');
-    })
+    });
+
+    it("should set florizarre to favorite", async () => {
+        const pokedexId = 3;
+        const pokemon = {
+            "pokedex_id": 3,
+            "category": "Pokémon Graine",
+            "name": {
+                "fr": "Florizarre"
+            },
+            "sprites": {
+                "regular": "https://raw.githubusercontent.com/Yarkis01/TyraDex/images/sprites/3/regular.png",
+                "shiny": "https://raw.githubusercontent.com/Yarkis01/TyraDex/images/sprites/3/shiny.png"
+            },
+            "types": [
+                {
+                    "name": "Plante"
+                },
+                {
+                    "name": "Poison"
+                }
+            ],
+            "stats": {
+                "hp": 80,
+                "atk": 82,
+                "def": 83,
+                "spe_atk": 100,
+                "spe_def": 100,
+                "vit": 80,
+                "_id": "6a36b361fe3e19ee855485de"
+            },
+            "height": "2,0 m",
+            "weight": "100,0 kg"
+        };
+        await supertest(app).patch(`/pokemons/${pokedexId}`).send(pokemon).expect(200);
+    });
 }); 
