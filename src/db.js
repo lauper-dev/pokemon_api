@@ -1,49 +1,64 @@
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { env } from "./config/env.js";
 
-const mongodb = await MongoMemoryServer.create();
+mongoose.set("sanitizeFilter", true);
+mongoose.set("strictQuery", true);
+
+let memoryServer;
 
 export async function connectToDatabase() {
-    if (process.env.NODE_ENV === "test") {
-        const uri = mongodb.getUri();
-        await mongoose.connect(uri);
+    if (env.nodeEnv === "test") {
+        const { MongoMemoryServer } = await import("mongodb-memory-server");
+        memoryServer = await MongoMemoryServer.create();
+        await mongoose.connect(memoryServer.getUri());
         console.log("Connected to in-memory database");
         return;
     }
     try {
-        await mongoose.connect("mongodb://localhost:27017/PokemonDB");
+        await mongoose.connect(env.mongoUri, {
+            serverSelectionTimeoutMS: 5000,
+            maxPoolSize: 20,
+        });
         console.log("Connected to database");
     } catch (e) {
-        console.log("Error connecting to database");
+        console.error("Error connecting to database", e);
+        process.exit(1);
     }
 }
 
 export async function disconnectFromDatabase() {
-    if (process.env.NODE_ENV === "test") {
+    if (env.nodeEnv === "test") {
         await mongoose.connection.dropDatabase();
         await mongoose.connection.close();
-        await mongodb.stop();
+        if (memoryServer) {
+            await memoryServer.stop();
+        }
+        console.log("Disconnected from database");
+        return;
     }
     await mongoose.disconnect();
     console.log("Disconnected from database");
 }
 
+export function isDatabaseConnected() {
+    return mongoose.connection.readyState === 1;
+}
+
 export async function clearDatabase() {
-    const collections = mongoose.connection.collections;
-    if (process.env.NODE_ENV !== "test") {
+    if (env.nodeEnv !== "test") {
         throw new Error("clearDatabase can only used in test environment");
     }
-    for (key in collections) {
-        const collection = collections[key];
-        await collection.deleteMany();
+    const collections = mongoose.connection.collections;
+    for (const key of Object.keys(collections)) {
+        await collections[key].deleteMany();
     }
 }
 
 export async function prepareDatabase() {
-    if (process.env.NODE_ENV !== "test") {
+    if (env.nodeEnv !== "test") {
         throw new Error("prepareDatabase can only used in test environment");
     }
-    mongoose.connection.collection("pokemons").insertMany([
+    await mongoose.connection.collection("pokemons").insertMany([
         {
             "_id": new mongoose.Types.ObjectId("69a1ef5de75dc4e6f23d2b32"),
             "pokedex_id": 1,

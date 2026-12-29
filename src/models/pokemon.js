@@ -98,9 +98,6 @@ const pokemonSchema = new Schema({
     weight: {
         type: String,
         required: true,
-    },
-    isFav: {
-        type: Boolean,
     }
 });
 
