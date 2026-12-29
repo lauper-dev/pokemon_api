@@ -1,0 +1,37 @@
+name: Build
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: "package.json"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Lint (if configured)
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.lint ? 0 : 1)"; then
+            npm run lint
+          else
+            echo "No \"lint\" script in package.json — skipping."
+          fi
+
+      - run: npm test
+
+      - name: Audit production dependencies for known vulnerabilities
+        run: npm audit --omit=dev --audit-level=high

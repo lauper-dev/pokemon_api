@@ -39,43 +39,19 @@ describe("Pokemon API", () => {
         expect(response.body.weight).toBe('100,0 kg');
     });
 
-    it("should set florizarre to favorite", async () => {
-        const pokedexId = 3;
-        const pokemon = {
-            "pokedex_id": 3,
-            "category": "Pokémon Graine",
-            "name": {
-                "fr": "Florizarre"
-            },
-            "sprites": {
-                "regular": "https://raw.githubusercontent.com/Yarkis01/TyraDex/images/sprites/3/regular.png",
-                "shiny": "https://raw.githubusercontent.com/Yarkis01/TyraDex/images/sprites/3/shiny.png"
-            },
-            "types": [
-                {
-                    "name": "Plante"
-                },
-                {
-                    "name": "Poison"
-                }
-            ],
-            "stats": {
-                "hp": 80,
-                "atk": 82,
-                "def": 83,
-                "spe_atk": 100,
-                "spe_def": 100,
-                "vit": 80,
-                "_id": "6a36b361fe3e19ee855485de"
-            },
-            "height": "2,0 m",
-            "weight": "100,0 kg"
-        };
-        await supertest(app).patch(`/pokemons/${pokedexId}`).send(pokemon).expect(200);
+    it("should reject write attempts on the read-only API", async () => {
+        await supertest(app).patch('/pokemons/3').expect(404);
+        await supertest(app).post('/pokemons').expect(404);
+        await supertest(app).delete('/pokemons/3').expect(404);
     });
 
     it("Should return 3 pokemon of a specific type", async () => {
         const response = await supertest(app).get('/pokemons/type?type=Feu').expect(200);
         expect(response.body.pokemons.length).toBe(3);
     });
-}); 
+
+    it("should expose a health check endpoint", async () => {
+        const response = await supertest(app).get('/health').expect(200);
+        expect(response.body.status).toBe('ok');
+    });
+});

@@ -1,25 +1,46 @@
 import express from "express";
-import mongoose, { disconnect } from "mongoose";
-import { connectToDatabase, disconnectFromDatabase } from "./db.js";
+import helmet from "helmet";
+import { connectToDatabase, disconnectFromDatabase, isDatabaseConnected } from "./db.js";
 import { pokemonRoutes } from "./routes/pokemon.routes.js";
+import { corsMiddleware } from "./middlewares/cors.js";
+import { apiLimiter } from "./middlewares/rateLimit.js";
+import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.js";
+import { env } from "./config/env.js";
 
 export const app = express();
-app.use(express.json());
 
-app.use((req, res, next) => {
-    res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Methods", "GET, PATCH");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-    next();
+app.set("trust proxy", env.trustProxy);
+
+app.set("query parser", "simple");
+
+app.disable("x-powered-by");
+
+app.get("/health", (req, res) => {
+    if (env.nodeEnv !== "test" && !isDatabaseConnected()) {
+        return res.status(503).json({ status: "error", database: "disconnected" });
+    }
+    res.status(200).json({ status: "ok" });
 });
 
-app.use('/pokemons', pokemonRoutes);
+app.use(helmet());
+app.use(corsMiddleware);
+app.use(apiLimiter);
 
-if (process.env.NODE_ENV !== "test") {
+app.use("/pokemons", pokemonRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+if (env.nodeEnv !== "test") {
     await connectToDatabase();
-    app.listen(3000);
-    process.on("SIGINT", async () => {
+    const server = app.listen(env.port, () => {
+        console.log(`Server listening on port ${env.port}`);
+    });
+    const shutdown = async () => {
+        server.close();
         await disconnectFromDatabase();
         process.exit();
-    });
+    };
+    process.on("SIGINT", shutdown);
+    process.on("SIGTERM", shutdown);
 }
